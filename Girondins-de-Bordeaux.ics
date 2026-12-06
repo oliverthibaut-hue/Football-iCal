@@ -1256,9 +1256,10 @@ UID:girondins-39977@oliverthibaut-football-ical
 DTSTAMP:20261010T000000Z
 DTSTART:20261205T170000Z
 DTEND:20261205T184500Z
-SUMMARY:Régional 1 | FC Girondins de Bordeaux - FC Marmande 47
+SUMMARY:Régional 1 | FC Girondins de Bordeaux 1 - 1 FC Marmande 47
 STATUS:CONFIRMED
 TRANSP:OPAQUE
+LOCATION:Stade Atlantique Bordeaux Métropole
 BEGIN:VALARM
 ACTION:DISPLAY
 TRIGGER:-PT15M
