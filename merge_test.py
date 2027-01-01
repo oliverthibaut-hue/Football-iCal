@@ -14,8 +14,24 @@ BASE_DIR = Path(__file__).resolve().parent
 UTC = ZoneInfo("UTC")
 PARIS = ZoneInfo("Europe/Paris")
 
-SEASON_START = datetime(2026, 7, 1).date()
-SEASON_END = datetime(2027, 6, 30).date()
+def season_year(day):
+    """Année de début de la saison européenne, du 1er juillet au 30 juin."""
+    return day.year if day.month >= 7 else day.year - 1
+
+
+SEASON_YEAR = season_year(datetime.now(PARIS).date())
+SEASON_START = datetime(SEASON_YEAR, 7, 1).date()
+SEASON_END = datetime(SEASON_YEAR + 1, 6, 30).date()
+
+COMPETITIONS = {
+    "PL": "premier-league",
+    "PD": "laliga",
+    "CL": "champions",
+}
+
+
+def season_file(code):
+    return f"{COMPETITIONS[code]}-{SEASON_YEAR}.json"
 
 
 SOURCES = {
@@ -600,7 +616,7 @@ def load_official_matches():
     # --------------------------------------------------------
 
     premier = load_json(
-        "premier-league-2026.json"
+        season_file("PL")
     )
 
     for match in premier.get(
@@ -641,7 +657,7 @@ def load_official_matches():
     # --------------------------------------------------------
 
     liga = load_json(
-        "laliga-2026.json"
+        season_file("PD")
     )
 
     for match in liga.get(
@@ -682,7 +698,7 @@ def load_official_matches():
     # --------------------------------------------------------
 
     champions = load_json(
-        "champions-2026.json"
+        season_file("CL")
     )
 
     for match in champions.get(

@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from merge_history import CUTOFF, event_start, fold_line, parse_events, prop
 from merge_test import (
     SOURCES,
     SEASON_START,
@@ -348,7 +349,7 @@ def generate_calendar(
         source_filename
     )
 
-    generated_events = []
+    generated_events = {}
 
 
     for event in events:
@@ -359,10 +360,26 @@ def generate_calendar(
         )
 
         if vevent:
-            generated_events.append(
-                vevent
-            )
+            generated_events[get_field(event, "UID")] = vevent
 
+    output_path = BASE_DIR / output_filename
+    if not generated_events:
+        if not output_path.exists() or not parse_events(output_path):
+            raise RuntimeError(f"{club} : aucun calendrier à conserver.")
+        print(f"::warning::{club} : aucun match pour la saison, calendrier conservé.")
+        return
+
+    # Les historiques statiques avant juillet 2026 sont fusionnés ensuite.
+    # Les saisons terminées depuis cette date restent dans le fichier publié.
+    archived = {}
+    if output_path.exists():
+        for old in parse_events(output_path):
+            start = event_start(old)
+            uid = prop(old, "UID")
+            if (CUTOFF <= start and start.date() < SEASON_START
+                    and uid and uid not in generated_events):
+                lines = [part for line in old for part in fold_line(line)]
+                archived[uid] = "\r\n".join(["BEGIN:VEVENT", *lines, "END:VEVENT"])
 
     calendar_lines = [
 
@@ -394,7 +411,7 @@ def generate_calendar(
         )
         + "\r\n"
         + "\r\n".join(
-            generated_events
+            [*archived.values(), *generated_events.values()]
         )
         + "\r\n"
         + "END:VCALENDAR"
@@ -402,10 +419,6 @@ def generate_calendar(
     )
 
 
-    output_path = (
-        BASE_DIR
-        / output_filename
-    )
 
 
     with open(

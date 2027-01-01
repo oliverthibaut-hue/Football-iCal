@@ -1,6 +1,8 @@
 import json
 import os
 import urllib.request
+from urllib.error import HTTPError
+from merge_test import COMPETITIONS, SEASON_YEAR, season_file
 from pathlib import Path
 
 
@@ -87,33 +89,21 @@ def download_football_data(
             "FOOTBALL_DATA_TOKEN absent."
         )
 
-    content = download(
-        url,
-        filename,
-        headers={
-            "X-Auth-Token":
-                FOOTBALL_DATA_TOKEN
-        }
-    )
-
     try:
-
-        data = json.loads(
-            content.decode("utf-8")
-        )
-
-    except json.JSONDecodeError:
-
-        raise RuntimeError(
-            f"{filename} n'est pas "
-            "un JSON valide."
-        )
-
+        content = download(url, filename, headers={"X-Auth-Token": FOOTBALL_DATA_TOKEN})
+    except HTTPError as exc:
+        # Certaines compétitions ne sont pas encore ouvertes au changement de saison.
+        if exc.code not in (400, 404):
+            raise
+        print(f"::warning::{filename} indisponible (HTTP {exc.code}).")
+        data = {"matches": []}
+    else:
+        data = json.loads(content.decode("utf-8"))
 
     # football-data.org renvoie normalement
     # une clé "matches" pour ces endpoints.
 
-    if "matches" not in data:
+    if not isinstance(data.get("matches"), list):
 
         message = data.get(
             "message",
@@ -125,6 +115,9 @@ def download_football_data(
             f"{message}"
         )
 
+
+    if not data["matches"]:
+        print(f"::warning::{filename} sans matchs, utilisation du flux ICS.")
 
     path = BASE_DIR / filename
 
@@ -213,49 +206,19 @@ def main():
 
 
     # --------------------------------------------------------
-    # 4. FOOTBALL-DATA - PREMIER LEAGUE
+    # 4. FOOTBALL-DATA
     # --------------------------------------------------------
 
-    download_football_data(
-        (
-            "https://api.football-data.org/v4/"
-            "competitions/PL/matches"
-            "?season=2026"
-        ),
-        "premier-league-2026.json"
-    )
-
+    print(f"Saison football : {SEASON_YEAR}/{SEASON_YEAR + 1}")
+    for code in COMPETITIONS:
+        download_football_data(
+            f"https://api.football-data.org/v4/competitions/{code}/matches"
+            f"?season={SEASON_YEAR}",
+            season_file(code),
+        )
 
     # --------------------------------------------------------
-    # 5. FOOTBALL-DATA - LALIGA
-    # --------------------------------------------------------
-
-    download_football_data(
-        (
-            "https://api.football-data.org/v4/"
-            "competitions/PD/matches"
-            "?season=2026"
-        ),
-        "laliga-2026.json"
-    )
-
-
-    # --------------------------------------------------------
-    # 6. FOOTBALL-DATA - CHAMPIONS LEAGUE
-    # --------------------------------------------------------
-
-    download_football_data(
-        (
-            "https://api.football-data.org/v4/"
-            "competitions/CL/matches"
-            "?season=2026"
-        ),
-        "champions-2026.json"
-    )
-
-
-    # --------------------------------------------------------
-    # 7. GÉNÉRATION DES CALENDRIERS FINAUX
+    # 5. GÉNÉRATION DES CALENDRIERS FINAUX
     # --------------------------------------------------------
 
     print()
