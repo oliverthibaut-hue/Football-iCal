@@ -193,14 +193,9 @@ def fetch_schedule():
         raise RuntimeError("La réponse Jolpica est vide.")
 
     data = json.loads(payload.decode("utf-8"))
-    races = (
-        data.get("MRData", {})
-        .get("RaceTable", {})
-        .get("Races", [])
-    )
-
-    if not races:
-        raise RuntimeError(f"Aucune course trouvée pour {SEASON}.")
+    races = data["MRData"]["RaceTable"]["Races"]
+    if not isinstance(races, list):
+        raise RuntimeError("Format inattendu pour les courses Jolpica.")
     return races
 
 def gp_display_name(race):
@@ -337,6 +332,11 @@ def main():
     print()
 
     races = fetch_schedule()
+    if not races:
+        print(f"::warning::Aucune course F1 reçue pour {SEASON}. "
+              "Calendrier conservé en attendant la prochaine mise à jour.")
+        return
+
     dtstamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
     events = []
